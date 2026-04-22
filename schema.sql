@@ -64,6 +64,11 @@ CREATE TABLE `show` (
     base_price  DECIMAL(8,2)   NOT NULL,
     status      ENUM('SCHEDULED','CANCELLED','HOUSEFULL','COMPLETED') NOT NULL DEFAULT 'SCHEDULED',
     PRIMARY KEY (show_id),
+    -- a screen can only have one show at any given date+time
+    UNIQUE KEY uq_show_slot (screen_id, show_date, show_time),
+    -- frequently filtered column; also covers the range query for next-7-days
+    INDEX idx_show_date (show_date),
+    CHECK (base_price > 0),
     FOREIGN KEY (movie_id)  REFERENCES movie(movie_id),
     FOREIGN KEY (screen_id) REFERENCES screen(screen_id)
 );
@@ -76,6 +81,7 @@ CREATE TABLE booking (
     total_amount  DECIMAL(10,2)  NOT NULL,
     status        ENUM('CONFIRMED','CANCELLED','PENDING') NOT NULL DEFAULT 'PENDING',
     PRIMARY KEY (booking_id),
+    CHECK (total_amount > 0),
     FOREIGN KEY (user_id) REFERENCES `user`(user_id),
     FOREIGN KEY (show_id) REFERENCES `show`(show_id)
 );
@@ -89,6 +95,7 @@ CREATE TABLE booking_seat (
     show_id          INT UNSIGNED   NOT NULL,
     price_paid       DECIMAL(8,2)   NOT NULL,
     PRIMARY KEY (booking_seat_id),
+    CHECK (price_paid > 0),
     UNIQUE KEY uq_show_seat (show_id, seat_id),
     FOREIGN KEY (booking_id) REFERENCES booking(booking_id),
     FOREIGN KEY (seat_id)    REFERENCES seat(seat_id),

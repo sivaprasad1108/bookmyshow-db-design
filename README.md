@@ -34,8 +34,8 @@ theatre
 
 | user_id | name | email | phone |
 |---------|------|-------|-------|
-| 1 | Arjun Sharma | arjun.sharma@example.com | 9876543210 |
-| 2 | Priya Nair | priya.nair@example.com | 9123456780 |
+| 1 | Siva prasad | siva.prasad@example.com | 9876543210 |
+| 2 | Elangovan | elangovan@example.com | 9123456780 |
 
 ---
 
@@ -131,8 +131,11 @@ One row per screening — a movie playing on a specific screen at a specific dat
 | screen_id | INT UNSIGNED FK |
 | show_date | DATE |
 | show_time | TIME |
-| base_price | DECIMAL(8,2) |
+| base_price | DECIMAL(8,2) CHECK > 0 |
 | status | ENUM('SCHEDULED','CANCELLED','HOUSEFULL','COMPLETED') |
+
+Unique constraint: `(screen_id, show_date, show_time)` — prevents scheduling two shows in the same screen at the same time.  
+Index: `show_date` — speeds up the date-range queries for the next-7-days feature.
 
 | show_id | movie_id | screen_id | show_date | show_time | base_price | status |
 |---------|----------|-----------|-----------|-----------|------------|--------|
@@ -191,6 +194,8 @@ Unique constraint: `(show_id, seat_id)`
 
 The schema is in BCNF. All PKs are single-column surrogates so there's no partial dependency possible. No non-key column depends on another non-key column (no transitive dependency). Natural candidate keys — email, phone, `(screen_id, row_label, seat_number)`, `(show_id, seat_id)` — all have unique constraints. The two stored aggregates (`total_amount`, `price_paid`) are intentional for financial record immutability, not normalization issues.
 
+The `genre` column (`VARCHAR(100)`) stores a single atomic genre label (e.g., `'Horror/Comedy'` is the name of the genre, not two separate values). It is treated as one indivisible attribute, so atomicity is preserved and there is no 1NF violation.
+
 ---
 
 ## P1 — Schema
@@ -205,11 +210,16 @@ See [`schema.sql`](schema.sql).
 
 See [`queries.sql`](queries.sql).
 
-**Query 1 — shows at a theatre on a given date**
+**Query 1 — shows at a theatre on a given date** (P2 requirement)
+
+`@theatre_id` and `@show_date` are the two input parameters — set them before running.
 
 ```sql
+SET @theatre_id = 1;            -- e.g. 1 = PVR Chennai
+SET @show_date  = CURDATE();    -- e.g. '2026-04-23'
+
 SELECT
-    m.title AS movie_title,
+    m.title            AS movie_title,
     m.language,
     m.duration_minutes,
     m.genre,
@@ -223,8 +233,8 @@ FROM `show` s
 JOIN movie   m  ON s.movie_id    = m.movie_id
 JOIN screen  sc ON s.screen_id   = sc.screen_id
 JOIN theatre t  ON sc.theatre_id = t.theatre_id
-WHERE t.theatre_id = 1
-  AND s.show_date  = CURDATE()
+WHERE t.theatre_id = @theatre_id
+  AND s.show_date  = @show_date
   AND s.status NOT IN ('CANCELLED', 'COMPLETED')
 ORDER BY s.show_time;
 ```
@@ -246,6 +256,35 @@ WHERE sh.show_id = 1
       SELECT seat_id FROM booking_seat WHERE show_id = 1
   )
 ORDER BY s.row_label, s.seat_number;
+```
+
+**Query 3 — all shows at a theatre over the next 7 days**
+
+Addresses the "users can view the next 7 days" requirement. Returns every active show from today through today + 6 days, ordered by date then time.
+
+```sql
+SET @theatre_id = 1;
+
+SELECT
+    s.show_date,
+    m.title            AS movie_title,
+    m.language,
+    m.duration_minutes,
+    m.genre,
+    m.rating,
+    sc.screen_name,
+    sc.screen_type,
+    s.show_time,
+    s.base_price,
+    s.status
+FROM `show` s
+JOIN movie   m  ON s.movie_id    = m.movie_id
+JOIN screen  sc ON s.screen_id   = sc.screen_id
+JOIN theatre t  ON sc.theatre_id = t.theatre_id
+WHERE t.theatre_id = @theatre_id
+  AND s.show_date  BETWEEN CURDATE() AND CURDATE() + INTERVAL 6 DAY
+  AND s.status NOT IN ('CANCELLED', 'COMPLETED')
+ORDER BY s.show_date, s.show_time;
 ```
 
 ---

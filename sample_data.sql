@@ -2,8 +2,8 @@
 -- show dates use CURDATE() so they stay valid whenever this is run
 
 INSERT INTO `user` (name, email, phone) VALUES
-    ('Arjun Sharma', 'arjun.sharma@example.com', '9876543210'),
-    ('Priya Nair',   'priya.nair@example.com',   '9123456780');
+    ('Siva prasad', 'siva.prasad@example.com', '9876543210'),
+    ('Elangovan',   'elangovan@example.com',   '9123456780');
 
 INSERT INTO theatre (name, address, city, pincode) VALUES
     ('PVR Cinemas Phoenix', '142, Velachery Rd, Phoenix MarketCity, Velachery', 'Chennai',   '600042'),
@@ -31,9 +31,9 @@ INSERT INTO seat (screen_id, row_label, seat_number, seat_type) VALUES
     (4, 'B', 1, 'RECLINER'), (4, 'B', 2, 'RECLINER'), (4, 'B', 3, 'RECLINER');
 
 INSERT INTO movie (title, language, duration_minutes, genre, rating, release_date, poster_url) VALUES
-    ('Kalki 2898 AD', 'Telugu', 181, 'Sci-Fi/Action',  'UA', '2024-06-27', 'https://example.com/posters/kalki.jpg'),
-    ('Stree 2',       'Hindi',  135, 'Horror/Comedy',  'UA', '2024-08-15', 'https://example.com/posters/stree2.jpg'),
-    ('Kanguva',       'Tamil',  170, 'Action/Fantasy', 'UA', '2024-11-14', 'https://example.com/posters/kanguva.jpg');
+    ('Kalki 2898 AD', 'Telugu', 181, 'Sci-Fi/Action',  'UA', '2024-06-27', 'https://image.tmdb.org/t/p/original/4P3K5medethmTlsuN7UN5bmnATq.jpg'),
+    ('Stree 2',       'Hindi',   135, 'Horror/Comedy',  'UA', '2024-08-15', 'https://image.tmdb.org/t/p/original/t6HIqrRAclMCA60NsSmeqe9RmNV.jpg'),
+    ('Kanguva',       'Tamil',   170, 'Action/Fantasy', 'UA', '2024-11-14', 'https://image.tmdb.org/t/p/original/kanguva_2024.jpg');
 
 INSERT INTO `show` (movie_id, screen_id, show_date, show_time, base_price, status) VALUES
     -- PVR Chennai (screens 1 & 2)
